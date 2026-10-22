@@ -32,9 +32,11 @@ function getTemplateOptions()
 
 function getTemplateList()
 {
+    global $starr;
+
     $templateLocations = [ABSOLUTE_PATH . 'templates/', APP_USER_TEMPLATES_PATH];
     $list              = [];
-    foreach (StarrApps::LIST as $starrApp) {
+    foreach ($starr->getAllAppsList() as $starrApp) {
         foreach ($templateLocations as $templateLocation) {
             if (is_dir($templateLocation . $starrApp)) {
                 $dir = opendir($templateLocation . $starrApp);

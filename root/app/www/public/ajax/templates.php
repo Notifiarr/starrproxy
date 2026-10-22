@@ -42,6 +42,15 @@ if ($_POST['m'] == 'openTemplateStarrAccess') {
 }
 
 if ($_POST['m'] == 'saveTemplateStarrAccess') {
+    if (!in_array($app, $starr->getAllAppsList())) {
+        exit('Invalid app name');
+    }
+
+    //-- automation() ONLY CREATES THE FOLDERS OF THE BUILT-IN APPS
+    if (!is_dir(APP_USER_TEMPLATES_PATH . $app)) {
+        mkdir(APP_USER_TEMPLATES_PATH . $app, 0755, true);
+    }
+
     $existing  = $proxyDb->getAppFromId($_POST['id'], $appsTable);
     $endpoints = $existing['endpoints'] ? json_decode($existing['endpoints'], true) : [];
     $name      = strtolower(preg_replace('/[^a-zA-Z0-9 _-]/', '', $_POST['name']));
