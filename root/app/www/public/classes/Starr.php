@@ -90,7 +90,10 @@ class Starr
 
     public function getEndpoints($app)
     {
-        $cacheKey  = sprintf(STARR_ENDPOINT_LIST_KEY, $app);
+        global $appsTable, $starrsTable;
+
+        $appId     = $_POST['clone'] ?: $_POST['id'];
+        $cacheKey  = sprintf(STARR_ENDPOINT_LIST_KEY, $app, $appId);
         $cache     = $this->cache->get($cacheKey);
         $endpoints = [];
 
@@ -102,33 +105,85 @@ class Starr
 
         switch ($app) {
             case 'lidarr':
-                $openapi = 'https://raw.githubusercontent.com/lidarr/Lidarr/develop/src/Lidarr.Api.V1/openapi.json';
+                $openapis = ['https://raw.githubusercontent.com/lidarr/Lidarr/develop/src/Lidarr.Api.V1/openapi.json'];
                 break;
             case 'prowlarr':
-                $openapi = 'https://raw.githubusercontent.com/Prowlarr/Prowlarr/develop/src/Prowlarr.Api.V1/openapi.json';
+                $openapis = ['https://raw.githubusercontent.com/Prowlarr/Prowlarr/develop/src/Prowlarr.Api.V1/openapi.json'];
                 break;
             case 'radarr':
-                $openapi = 'https://raw.githubusercontent.com/Radarr/Radarr/develop/src/Radarr.Api.V3/openapi.json';
+                $openapis = ['https://raw.githubusercontent.com/Radarr/Radarr/develop/src/Radarr.Api.V3/openapi.json'];
                 break;
             case 'readarr':
-                $openapi = 'https://raw.githubusercontent.com/Readarr/Readarr/develop/src/Readarr.Api.V1/openapi.json';
+                $openapis = ['https://raw.githubusercontent.com/Readarr/Readarr/develop/src/Readarr.Api.V1/openapi.json'];
                 break;
             case 'sonarr':
-                $openapi = 'https://raw.githubusercontent.com/Sonarr/Sonarr/develop/src/Sonarr.Api.V3/openapi.json';
+                $openapis      = ['https://raw.githubusercontent.com/Sonarr/Sonarr/develop/src/Sonarr.Api.V3/openapi.json'];
+                $sonarrVersion = '';
+
+                if ($appId && $appsTable && $starrsTable) {
+                    foreach ($appsTable as $proxiedApp) {
+                        if ($proxiedApp['id'] != $appId) {
+                            continue;
+                        }
+
+                        foreach ($starrsTable as $starrInstance) {
+                            if ($starrInstance['id'] != $proxiedApp['starr_id']) {
+                                continue;
+                            }
+
+                            $test          = $this->testConnection($app, $starrInstance['url'], $starrInstance['apikey']);
+                            $sonarrVersion = $test['responseHeaders']['X-Application-Version'][0];
+                            break 2;
+                        }
+                    }
+                }
+
+                if (intval($sonarrVersion) >= 5) {
+                    $openapis[] = 'https://raw.githubusercontent.com/Sonarr/Sonarr/develop/src/Sonarr.Api.V5/openapi.json';
+                }
                 break;
             case 'whisparr':
                 // develop branch no longer hosts openapi.json; eros is the current docs source
-                $openapi = 'https://raw.githubusercontent.com/Whisparr/Whisparr/eros/src/Whisparr.Api.V3/openapi.json';
+                $openapis = ['https://raw.githubusercontent.com/Whisparr/Whisparr/eros/src/Whisparr.Api.V3/openapi.json'];
                 break;
             default:
                 return $endpoints;
         }
 
-        $openapi   = curl($openapi);
-        $overrides = $this->getEndpointOverrides($app);
-        $paths     = is_array($openapi['response'] ?? null) ? ($openapi['response']['paths'] ?? null) : null;
+        $overrides   = $this->getEndpointOverrides($app);
+        $paths       = [];
+        $parsedSpecs = 0;
 
-        if (!is_array($paths)) {
+        foreach ($openapis as $openapiUrl) {
+            $openapi = curl($openapiUrl);
+
+            if (!is_array($openapi['response']) || !isset($openapi['response']['paths']) || !is_array($openapi['response']['paths'])) {
+                continue;
+            }
+
+            $specPaths = $openapi['response']['paths'];
+            $parsedSpecs++;
+
+            foreach ($specPaths as $endpoint => $endpointData) {
+                if (!is_array($endpointData)) {
+                    continue;
+                }
+
+                if (!isset($paths[$endpoint])) {
+                    $paths[$endpoint] = $endpointData;
+                    continue;
+                }
+
+                // unversioned routes such as /login are in every document; keep one row and union methods
+                foreach ($endpointData as $method => $methodParams) {
+                    if (!isset($paths[$endpoint][$method])) {
+                        $paths[$endpoint][$method] = $methodParams;
+                    }
+                }
+            }
+        }
+
+        if (!$paths) {
             return $endpoints;
         }
 
@@ -165,7 +220,7 @@ class Starr
             }
         }
 
-        if ($endpoints) {
+        if ($endpoints && $parsedSpecs == count($openapis)) {
             $this->cache->set($cacheKey, json_encode($endpoints), STARR_ENDPOINT_LIST_TIME);
         }
 
@@ -206,7 +261,6 @@ class Starr
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
         curl_setopt($ch, CURLOPT_FILE, $localbackup);
         curl_exec($ch);
-        curl_close($ch);
         fclose($localbackup);
 
         if (file_exists(APP_DATA_PATH . 'cookie.txt')) {
@@ -245,7 +299,7 @@ class Starr
             'starrApp'          => $this->getStarrInterfaceNameFromId($starrApp['starr']),
             'starrAppDetails'   => $starrAppDetails,
             'access'            => $access,
-            'proxiedAppDetails' => $proxiedAppDetails
+            'proxiedAppDetails' => $proxiedAppDetails,
         ];
     }
 
