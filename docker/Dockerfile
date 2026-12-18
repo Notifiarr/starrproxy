@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24@sha256:4f4d95890d8f2530308fb4a24fd95e1935f96a13654512babb54535c77b4200c
+FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24@sha256:d72df6c8468c0ac9bfb19114dcc6e5129ff6a32dd713536bb75199d427e2d955
 ARG TARGETARCH
 
 # Version labels
