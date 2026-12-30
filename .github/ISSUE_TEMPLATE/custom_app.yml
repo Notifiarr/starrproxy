@@ -1,0 +1,27 @@
+name: Custom App
+description: Share a custom app so it ships with Starr Proxy
+title: "App - "
+labels: ["enhancement", "triage"]
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Custom App
+        In Starr Proxy, open Settings > Custom Apps and click **Generate PR** next to your app. It gives you the text and the file for this form.
+
+  - type: textarea
+    id: submission
+    attributes:
+      label: Generated text
+      description: Paste the text from "Copy text".
+    validations:
+      required: true
+
+  - type: textarea
+    id: file
+    attributes:
+      label: Generated file
+      description: Drag the file from "Download file" into this field.
+    validations:
+      required: true

@@ -51,7 +51,10 @@ if ($_POST['m'] == 'getCustomApps') {
                         <td class="text-small"><?= htmlspecialchars($customApp['openapi_url']) ?: '<span class="text-muted">None (manual endpoints only)</span>' ?></td>
                         <td>
                             <button class="btn btn-sm btn-outline-info" onclick="openCustomAppForm(<?= intval($customApp['id']) ?>)"><i class="far fa-edit"></i></button>
-                            <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomApp(<?= intval($customApp['id']) ?>)"><i class="far fa-trash-alt"></i></button>
+                            <?php if (!isShippedCustomApp($customApp['name'])) { ?>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomApp(<?= intval($customApp['id']) ?>)"><i class="far fa-trash-alt"></i></button>
+                                <button class="btn btn-sm btn-outline-success" onclick="openGeneratePr(<?= intval($customApp['id']) ?>)" title="Share this app so it ships with Starr Proxy"><i class="fab fa-github"></i> Generate PR</button>
+                            <?php } ?>
                         </td>
                     </tr>
                     <?php
@@ -138,11 +141,37 @@ if ($_POST['m'] == 'uploadCustomAppIcon') {
     echo json_encode($error ? ['error' => $error] : ['icon' => $icon]);
 }
 
+if ($_POST['m'] == 'openGeneratePr') {
+    $customApp = $proxyDb->getCustomApp($_POST['id']);
+
+    echo $customApp ? generatePrForm($customApp) : 'App not found';
+}
+
+if ($_POST['m'] == 'generatePr') {
+    $customApp = $proxyDb->getCustomApp($_POST['id']);
+
+    $error     = $customApp ? customAppUrlError($customApp['openapi_url']) : 'App not found';
+
+    if ($error) {
+        echo json_encode(['error' => $error]);
+    } else {
+        $files = customAppFiles($customApp, (array) ($_POST['templates'] ?? []));
+
+        echo json_encode([
+            'text'     => customAppSubmission($customApp, $files),
+            'patch'    => customAppPatch($files),
+            'filename' => 'starrproxy-' . $customApp['name'] . '.patch.txt' //-- GITHUB REJECTS .patch UPLOADS FROM LINUX
+        ], JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+}
+
 if ($_POST['m'] == 'deleteCustomApp') {
     $customApp = $proxyDb->getCustomApp($_POST['id']);
 
     if (!$customApp) {
         $error = 'App not found';
+    } elseif (isShippedCustomApp($customApp['name'])) {
+        $error = 'Cannot delete: this app ships with Starr Proxy.';
     } elseif (array_filter($starrsTable ?: [], fn($starrInstance) => $starrInstance['starr'] == $customApp['id'] + StarrApps::CUSTOM_ID_OFFSET)) {
         $error = 'Cannot delete: there are starr instances using this custom app. Remove them first.';
     } elseif (!$error = $proxyDb->deleteCustomApp($customApp['id'])) {

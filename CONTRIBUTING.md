@@ -64,7 +64,7 @@ Taken from `.vscode/settings.json`, `eslint.config.js`, and the existing files:
 
 ## App templates
 
-A template is `root/app/www/public/templates/<starr>/<app>.json`, where `<starr>` is `lidarr`, `prowlarr`, `radarr`, `readarr`, `sonarr`, or `whisparr`. It maps each API path to the lowercase HTTP methods the app needs, and nothing more:
+A template is `root/app/www/public/templates/<starr>/<app>.json`, where `<starr>` is `lidarr`, `prowlarr`, `radarr`, `readarr`, `sonarr`, `whisparr`, or the name of an app in `root/app/www/public/apps/`. It maps each API path to the lowercase HTTP methods the app needs, and nothing more:
 
 ```json
 {
@@ -75,6 +75,14 @@ A template is `root/app/www/public/templates/<starr>/<app>.json`, where `<starr>
 ```
 
 Add the app to the "Current templates" list in the README. Grant only the endpoints the app calls, and check them against the app's source or docs.
+
+## Custom apps
+
+To ship a custom app for everyone, add it in the UI, then open Settings > Custom Apps and click **Generate PR**. Paste the text and attach the file in the "Custom App" issue form; no git needed. If you use git, run `git apply` with the file on a branch from `develop` and open the PR yourself.
+
+The file adds `root/app/www/public/apps/<name>.json` (label, API version, OpenAPI URL, icon as a data URI) and any templates you selected. Shipped apps are added to the database on container start. An app with the same name that a user already has is left unchanged.
+
+Run `php tests/custom_app_patch.php` after changing the generator (needs PHP and git).
 
 ## Database migrations
 

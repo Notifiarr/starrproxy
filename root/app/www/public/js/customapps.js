@@ -97,6 +97,62 @@ function deleteCustomApp(id)
     });
 }
 // -------------------------------------------------------------------------------------------
+let generatedPr = null;
+
+function openGeneratePr(id)
+{
+    loadingStart();
+
+    $.post('ajax/customapps.php', { m: 'openGeneratePr', id: id }, function (resultData) {
+        dialogOpen({
+            id: 'generatePr',
+            title: 'Generate PR',
+            size: 'lg',
+            body: resultData,
+            onOpen: function () {
+                loadingStop();
+                updateGeneratePr(id);
+            }
+        });
+    }).fail(function (xhr) {
+        loadingStop();
+        toast('Custom App', 'Failed to load the dialog (HTTP ' + xhr.status + ')', 'error');
+    });
+}
+
+function updateGeneratePr(id)
+{
+    const templates = $('#generatePr input:checked').map((index, elm) => elm.value).get();
+
+    //-- NOTHING CAN BE COPIED OR TICKED WHILE THE TEXT AND FILE ARE OUT OF DATE
+    $('#generatePr input, #generatePr .generate-pr-action').prop('disabled', true);
+
+    $.post('ajax/customapps.php', { m: 'generatePr', id: id, templates: templates }, null, 'json').done(function (resultData) {
+        if (resultData.error) {
+            toast('Custom App', resultData.error, 'error');
+            return;
+        }
+
+        generatedPr = resultData;
+        $('#generate-pr-text').val(resultData.text);
+        $('#generatePr .generate-pr-action').prop('disabled', false);
+    }).fail(function (xhr) {
+        toast('Custom App', 'Failed to generate the PR (HTTP ' + xhr.status + ')', 'error');
+    }).always(function () {
+        $('#generatePr input').prop('disabled', false);
+    });
+}
+
+function downloadGeneratedPr()
+{
+    const url  = URL.createObjectURL(new Blob([generatedPr.patch], { type: 'text/plain' }));
+    const link = $('<a>').attr({ href: url, download: generatedPr.filename }).appendTo('body');
+
+    link[0].click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 $(document).ready(function () {
     if ($('#custom-apps-list').length) {
         loadCustomApps();

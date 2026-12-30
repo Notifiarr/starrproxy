@@ -23,7 +23,7 @@ repos:
       rev: v5.0.0
       hooks:
           - id: check-json
-            files: ^root/app/www/public/templates/.*\.json$
+            files: ^root/app/www/public/(apps|templates)/.*\.json$
     - repo: https://github.com/shellcheck-py/shellcheck-py
       rev: v0.10.0.1
       hooks:

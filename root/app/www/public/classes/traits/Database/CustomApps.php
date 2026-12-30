@@ -55,6 +55,28 @@ trait CustomApps
         return $r ? '' : 'addCustomApp() :: ' . $this->db->lastErrorMsg();
     }
 
+    //-- APPS SHIPPED IN apps/<name>.json, A NAME THAT ALREADY EXISTS IS LEFT ALONE SO USER EDITS AND INSTANCES SURVIVE
+    public function addShippedCustomApps()
+    {
+        foreach (glob(ABSOLUTE_PATH . 'apps/*.json') ?: [] as $file) {
+            $name = basename($file, '.json');
+            $app  = json_decode(file_get_contents($file), true);
+
+            if (!is_array($app) || !$app['label'] || !$app['openapi_url'] || in_array($name, StarrApps::LIST)) {
+                logger(SYSTEM_LOG, ['text' => 'Skipped invalid shipped app ' . $file]);
+                continue;
+            }
+
+            $this->customAppsQuery("INSERT OR IGNORE INTO custom_apps (name, label, api_version, openapi_url, icon) VALUES (:name, :label, :api_version, :openapi_url, :icon)", [
+                'name'        => $name,
+                'label'       => $app['label'],
+                'api_version' => $app['api_version'] ?: 'v1',
+                'openapi_url' => $app['openapi_url'],
+                'icon'        => $app['icon'] ?: ''
+            ]);
+        }
+    }
+
     public function updateCustomApp($id, $fields = [])
     {
         $columns = array_intersect(array_keys($fields), ['label', 'api_version', 'openapi_url', 'icon']);

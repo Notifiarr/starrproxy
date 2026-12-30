@@ -69,6 +69,7 @@ if (defined('IS_STARTUP')) {
         deleteFile(MIGRATION_FILE);
     }
     $proxyDb->migrations();
+    $proxyDb->addShippedCustomApps();
 }
 $usageDb = new Database(USAGE_DATABASE_NAME);
 
