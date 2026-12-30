@@ -1,5 +1,8 @@
 {
     "/api/v1/search": [
         "get"
+    ],
+    "/{id}/download": [
+        "get"
     ]
 }

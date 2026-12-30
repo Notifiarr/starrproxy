@@ -260,7 +260,10 @@ if ($internalEndpoint) {
 
         $usageDb->adjustAppUsage($proxiedApp['proxiedAppDetails']['id'], $request['code']);
 
-        if (is_string($request['response']) && preg_match('#^/\d+/api$#', $originalEndpoint)) { //-- NEWZNAB/TORZNAB FEED, KEEP DOWNLOADS ON THE PROXY
+        $isIndexerFeed    = is_string($request['response']) && preg_match('#^(/\d+/api|/api/v1/indexer/\d+/newznab)$#', $originalEndpoint);
+        $isProwlarrSearch = $app == 'prowlarr' && $request['response'] && preg_match('#^/api/v1/search(/|$)#', $originalEndpoint);
+
+        if ($isIndexerFeed || $isProwlarrSearch) { //-- NEWZNAB/TORZNAB FEED OR SEARCH RESULTS, KEEP DOWNLOADS ON THE PROXY
             $request['response']        = rewriteIndexerLinks($request['response'], $proxiedApp['starrAppDetails']['url'], $proxiedApp['starrAppDetails']['apikey'], $apikey);
             $request['responseHeaders'] = array_filter($request['responseHeaders'], fn($rhKey) => strtolower($rhKey) != 'content-length', ARRAY_FILTER_USE_KEY);
         }

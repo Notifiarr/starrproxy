@@ -39,11 +39,23 @@ function forwardedQueryString($queryString, $strip = ['endpoint', 'apikey'])
 
 function rewriteIndexerLinks($response, $starrUrl, $starrApikey, $proxyApikey)
 {
-    //-- PROWLARR WRITES ITS OWN URL AND APIKEY INTO NEWZNAB/TORZNAB DOWNLOAD LINKS, POINT THEM AT THE PROXY AND THE CALLERS APIKEY
+    //-- PROWLARR WRITES ITS OWN URL AND APIKEY INTO FEED AND SEARCH RESULT DOWNLOAD LINKS, POINT THEM AT THE PROXY AND THE CALLERS APIKEY
     $requestPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    $proxyUrl    = APP_URL . preg_replace('#/\d+/api$#i', '', $requestPath);
+    $proxyUrl    = APP_URL . preg_replace('#(/\d+/api|/api/v1/indexer/\d+/newznab|/api/v1/search(/.*)?)$#i', '', $requestPath);
+    $search      = [rtrim($starrUrl, '/'), $starrApikey];
+    $replace     = [rtrim($proxyUrl, '/'), $proxyApikey];
 
-    return str_replace([rtrim($starrUrl, '/'), $starrApikey], [rtrim($proxyUrl, '/'), $proxyApikey], $response);
+    if (!is_array($response)) {
+        return str_replace($search, $replace, $response);
+    }
+
+    array_walk_recursive($response, function (&$value) use ($search, $replace) {
+        if (is_string($value)) {
+            $value = str_replace($search, $replace, $value);
+        }
+    });
+
+    return $response;
 }
 
 function apiResponse($code, $response, $responseHeaders = [])
