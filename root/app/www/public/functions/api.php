@@ -41,7 +41,7 @@ function rewriteIndexerLinks($response, $starrUrl, $starrApikey, $proxyApikey)
 {
     //-- PROWLARR WRITES ITS OWN URL AND APIKEY INTO FEED AND SEARCH RESULT DOWNLOAD LINKS, POINT THEM AT THE PROXY AND THE CALLERS APIKEY
     $requestPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    $proxyUrl    = APP_URL . preg_replace('#(/\d+/api|/api/v1/indexer/\d+/newznab|/api/v1/search(/.*)?)$#i', '', $requestPath);
+    $proxyUrl    = APP_URL . preg_replace('#(/\d+/api|/api/v1/indexer/\d+/newznab|/api/v1/search(/.*)?)/*$#i', '', $requestPath);
     $search      = [rtrim($starrUrl, '/'), $starrApikey];
     $replace     = [rtrim($proxyUrl, '/'), $proxyApikey];
 
