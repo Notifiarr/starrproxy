@@ -160,7 +160,7 @@ if ($_POST['m'] == 'generatePr') {
         echo json_encode([
             'text'     => customAppSubmission($customApp, $files),
             'patch'    => customAppPatch($files),
-            'filename' => 'starrproxy-' . $customApp['name'] . '.patch.txt' //-- GITHUB REJECTS .patch UPLOADS FROM LINUX
+            'filename' => 'starrproxy-' . $customApp['name'] . '.patch'
         ], JSON_INVALID_UTF8_SUBSTITUTE);
     }
 }

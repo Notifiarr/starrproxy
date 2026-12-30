@@ -145,8 +145,10 @@ function updateGeneratePr(id)
 
 function downloadGeneratedPr()
 {
-    const url  = URL.createObjectURL(new Blob([generatedPr.patch], { type: 'text/plain' }));
-    const link = $('<a>').attr({ href: url, download: generatedPr.filename }).appendTo('body');
+    //-- GITHUB REJECTS .patch UPLOADS FROM LINUX
+    const filename = generatedPr.filename + (navigator.userAgent.includes('Linux') ? '.txt' : '');
+    const url      = URL.createObjectURL(new Blob([generatedPr.patch], { type: 'application/octet-stream' }));
+    const link     = $('<a>').attr({ href: url, download: filename }).appendTo('body');
 
     link[0].click();
     link.remove();
